@@ -4,6 +4,7 @@ namespace App\Console;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use App\Jobs\RegenerateFeeds;
 
 class Kernel extends ConsoleKernel
 {
@@ -13,23 +14,35 @@ class Kernel extends ConsoleKernel
      * @var array<int, class-string>
      */
     protected $commands = [
-        // Commande de synchronisation des produits
         \App\Console\Commands\SyncProducts::class,
     ];
 
     /**
      * Define the application's command schedule.
      *
-     * @param  \Illuminate\Console\Scheduling\Schedule  $schedule
+     * @param \Illuminate\Console\Scheduling\Schedule $schedule
      * @return void
      */
     protected function schedule(Schedule $schedule): void
     {
-        // Synchroniser les produits toutes les heures
-        $schedule->command('products:sync')->hourly()->withoutOverlapping();
+        // Synchronisation des produits toutes les heures
+        $schedule->command('products:sync')
+                 ->hourly()
+                 ->withoutOverlapping()
+                 ->runInBackground()
+                 ->appendOutputTo(storage_path('logs/sync.log'));
 
-        // Optionnel : régénérer les feeds toutes les 2 heures
-        $schedule->job(new \App\Jobs\RegenerateFeeds())->cron('0 */2 * * *')->withoutOverlapping();
+        // Régénération des feeds toutes les 2 heures
+        $schedule->job(new RegenerateFeeds())
+                 ->cron('0 */2 * * *')
+                 ->withoutOverlapping()
+                 ->runInBackground()
+                 ->onSuccess(function () {
+                     \Illuminate\Support\Facades\Log::info('Feeds regeneration completed successfully');
+                 })
+                 ->onFailure(function () {
+                     \Illuminate\Support\Facades\Log::error('Feeds regeneration failed');
+                 });
     }
 
     /**

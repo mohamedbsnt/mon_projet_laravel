@@ -19,18 +19,19 @@ class SyncProducts extends Command
      *
      * @var string
      */
-    protected $description = 'Synchronise les produits depuis l’API Devaito';
+    protected $description = "Synchronize products from the Devaito API";
 
     /**
      * Execute the console command.
      *
+     * @param ProductSyncService $syncService
      * @return int
      */
     public function handle(ProductSyncService $syncService): int
     {
-        $this->info('Démarrage de la synchronisation des produits...');
+        $this->info('Starting product synchronization...');
         $count = $syncService->sync();
-        $this->info("Synchronisation terminée : {$count} produits mis à jour.");
+        $this->info("Finished synchronization: {$count} products updated.");
         return self::SUCCESS;
     }
 }
